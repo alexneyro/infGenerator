@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Генератор таблиц истинности — Алгебра логики</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <a href="../index.html" style="display:inline-flex;align-items:center;gap:6px;color:#fff;background:rgba(255,255,255,0.15);padding:6px 12px;border-radius:8px;font-size:0.85rem;font-weight:600;text-decoration:none;position:absolute;top:16px;left:16px;">
+  <i class="fas fa-arrow-left"></i> На главную
+</a>
+
+            <h1><i class="fas fa-square-root-variable"></i> Генератор таблиц истинности</h1>
+            <p class="subtitle">Алгебра логики — генерация примеров для учеников</p>
+        </div>
+    </header>
+
+    <main>
+        <!-- Панель настроек -->
+        <section class="settings-panel">
+            <h2><i class="fas fa-sliders"></i> Настройки генерации</h2>
+            
+            <div class="settings-grid">
+                <div class="setting-group">
+                    <label for="varCount">
+                        <i class="fas fa-font"></i> Переменные
+                        <span class="hint">сколько букв (A, B, C…)</span>
+                    </label>
+                    <div class="stepper">
+                        <button class="stepper-btn" onclick="stepValue('varCount', -1)">−</button>
+                        <input type="number" id="varCount" min="1" max="5" value="2" readonly>
+                        <button class="stepper-btn" onclick="stepValue('varCount', 1)">+</button>
+                    </div>
+                </div>
+
+                <div class="setting-group">
+                    <label for="opCount">
+                        <i class="fas fa-calculator"></i> Операции
+                        <span class="hint">количество логических действий</span>
+                    </label>
+                    <div class="stepper">
+                        <button class="stepper-btn" onclick="stepValue('opCount', -1)">−</button>
+                        <input type="number" id="opCount" min="1" max="10" value="2" readonly>
+                        <button class="stepper-btn" onclick="stepValue('opCount', 1)">+</button>
+                    </div>
+                </div>
+
+                <div class="setting-group">
+                    <label for="bracketCount">
+                        <i class="fas fa-brackets-curly"></i> Скобки
+                        <span class="hint">пар скобок (0 = без скобок)</span>
+                    </label>
+                    <div class="stepper">
+                        <button class="stepper-btn" onclick="stepValue('bracketCount', -1)">−</button>
+                        <input type="number" id="bracketCount" min="0" max="10" value="0" readonly>
+                        <button class="stepper-btn" onclick="stepValue('bracketCount', 1)">+</button>
+                    </div>
+                </div>
+
+                <div class="setting-group">
+                    <label for="exampleCount">
+                        <i class="fas fa-list-ol"></i> Примеры
+                        <span class="hint">сколько сгенерировать</span>
+                    </label>
+                    <div class="stepper">
+                        <button class="stepper-btn" onclick="stepValue('exampleCount', -1)">−</button>
+                        <input type="number" id="exampleCount" min="1" max="50" value="5" readonly>
+                        <button class="stepper-btn" onclick="stepValue('exampleCount', 1)">+</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="toggle-section">
+                <h3>Дополнительные операции</h3>
+                <div class="toggles">
+                    <div class="toggle-group">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="useImplication">
+                            <span class="toggle-slider"></span>
+                        </label>
+                        <span class="toggle-label">
+                            <strong>Импликация</strong> (A → B)
+                        </span>
+                    </div>
+                    <div class="toggle-group">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="useEquivalence">
+                            <span class="toggle-slider"></span>
+                        </label>
+                        <span class="toggle-label">
+                            <strong>Эквивалентность</strong> (A ↔ B)
+                        </span>
+                    </div>
+                    <div class="toggle-group">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="useNegation" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                        <span class="toggle-label">
+                            <strong>Отрицание</strong> (¬A)
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="legend">
+                <h3><i class="fas fa-circle-info"></i> Приоритет операций (от высшего к низшему)</h3>
+                <div class="legend-items">
+                    <span class="legend-item"><code>¬</code> Отрицание (НЕ)</span>
+                    <span class="legend-item"><code>∧</code> Конъюнкция (И)</span>
+                    <span class="legend-item"><code>∨</code> Дизъюнкция (ИЛИ)</span>
+                    <span class="legend-item"><code>→</code> Импликация</span>
+                    <span class="legend-item"><code>↔</code> Эквивалентность</span>
+                </div>
+            </div>
+
+            <div class="action-buttons">
+                <button class="btn btn-generate" onclick="generateExamples()">
+                    <i class="fas fa-bolt"></i> Сгенерировать
+                </button>
+                <button class="btn btn-clear" onclick="clearAllExamples()">
+                    <i class="fas fa-trash-can"></i> Удалить все примеры
+                </button>
+            </div>
+        </section>
+
+        <!-- Список примеров -->
+        <section class="examples-section">
+            <div class="examples-header">
+                <h2><i class="fas fa-list-check"></i> Примеры <span id="examplesCounter" class="counter"></span></h2>
+            </div>
+            <div id="examplesList" class="examples-list">
+                <div class="empty-state">
+                    <i class="fas fa-wand-magic-sparkles"></i>
+                    <p>Нажмите «Сгенерировать», чтобы создать примеры</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>Генератор таблиц истинности для уроков информатики © 2026</p>
+    </footer>
+
+    <script src="js/logic-engine.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

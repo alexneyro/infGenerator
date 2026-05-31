@@ -1,0 +1,899 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Генератор арифметики в системах счисления</title>
+    
+    <!-- Подключение шрифта Inter для интерфейса и JetBrains Mono для чисел -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    
+    <!-- Подключение CDN Font Awesome для красивых иконок -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    
+    <!-- Интерактивный Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+              mono: ['JetBrains Mono', 'monospace'],
+            },
+          }
+        }
+      }
+    </script>
+
+    <!-- Стилизация, включая режимы печати и визуальные тонкости -->
+    <style>
+      /* Тонкая настройка скроллбара */
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #f1f5f9;
+        border-radius: 4px;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 4px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+      }
+
+      /* Плавный эффект появление ответов */
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(2px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .animate-fade-in {
+        animation: fadeIn 0.12s ease-out forwards;
+      }
+
+      /* Стилизация для печати */
+      @media print {
+        header, 
+        footer, 
+        .no-print, 
+        .control-panel,
+        .settings-card,
+        #btn-scroll-top {
+          display: none !important;
+        }
+
+        body {
+          background: #ffffff !important;
+          color: #000000 !important;
+          padding: 0 !important;
+          margin: 0 !important;
+          font-family: 'Inter', sans-serif !important;
+        }
+
+        .print-layout {
+          max-width: 100% !important;
+          width: 100% !important;
+          padding: 0 !important;
+          margin: 0 !important;
+          box-shadow: none !important;
+        }
+
+        /* Более плотная сетка на бумаге формата A4 */
+        .examples-grid {
+          display: grid !important;
+          grid-template-columns: minmax(0, 1fr) !important;
+          gap: 0.6rem !important;
+          background: transparent !important;
+          padding: 0 !important;
+        }
+
+        /* Суперкомпактная карточка при печати */
+        .task-card {
+          background-color: #ffffff !important;
+          border: 1px dashed #94a3b8 !important;
+          box-shadow: none !important;
+          page-break-inside: avoid !important;
+          color: #000000 !important;
+          break-inside: avoid !important;
+          border-radius: 6px !important;
+          padding: 0.4rem 0.6rem !important;
+          display: flex !important;
+          flex-direction: row !important;
+          align-items: center !important;
+          justify-content: space-between !important;
+        }
+
+        /* Выделение индексов оснований при печати */
+        sub {
+          color: #000000 !important;
+          font-weight: bold !important;
+          border-bottom: none !important;
+        }
+
+        * {
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+      }
+    </style>
+  </head>
+  <body class="bg-[#f0f4f8] text-slate-800 font-sans min-h-screen selection:bg-indigo-100 selection:text-indigo-900 pb-16">
+
+    <!-- Кнопка "Наверх" для длинных списков -->
+    <button id="btn-scroll-top" class="no-print fixed bottom-6 right-6 z-50 p-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full shadow-lg hover:shadow-xl transition-all duration-300 translate-y-20 opacity-0 pointer-events-none cursor-pointer">
+      <i class="fa-solid fa-arrow-up text-lg"></i>
+    </button>
+
+        <!-- Шапка страницы -->
+    <header class="bg-gradient-to-r from-indigo-700 via-indigo-600 to-violet-600 text-white shadow-md relative no-print mb-8 overflow-hidden">
+      <a href="index.html" class="no-print absolute top-4 left-4 z-20 inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition-all">
+        <i class="fa-solid fa-arrow-left"></i> На главную
+      </a>
+            <!-- Декоративные фоновые элементы -->
+      <div class="absolute inset-0 opacity-10 flex items-center justify-between pointer-events-none select-none">
+        <span class="font-mono text-8xl -ml-10 -rotate-12 select-none">101011</span>
+        <span class="font-mono text-8xl -mr-10 rotate-12 select-none">FF<sub>16</sub></span>
+      </div>
+ 
+      <div class="max-w-6xl mx-auto px-4 py-8 relative z-10">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-3 mb-1.5">
+              <span class="bg-white/20 p-2 rounded-xl inline-flex items-center justify-center">
+                <i class="fa-solid fa-calculator text-2xl text-white"></i>
+              </span>
+              <h1 class="text-2xl md:text-3.5xl font-bold font-sans tracking-tight">Генератор арифметики в системах счисления</h1>
+            </div>
+            <p class="text-indigo-100 font-medium text-sm md:text-base">
+              Сложение и умножение чисел в различных системах счисления
+            </p>
+          </div>
+
+          <div class="flex items-center gap-2 bg-indigo-800/40 px-4 py-2.5 rounded-lg border border-indigo-400/20 text-xs md:text-sm self-start md:self-auto select-none pointer-events-none">
+            <i class="fa-solid fa-circle-info text-indigo-300"></i>
+            <span>Генерация выполняется локально</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+
+    <!-- Главный контейнер разметки -->
+    <main class="max-w-6xl mx-auto px-4 print-layout">
+
+      <!-- ПЕЧАТНЫЙ ЗАГОЛОВОК (отображается исключительно при печати) -->
+      <div class="hidden print:block mb-6 pb-4 border-b border-gray-400">
+        <div class="flex justify-between items-end mb-4">
+          <h1 class="text-2xl font-bold text-black font-sans">Практическая работа: Арифметика в системах счисления</h1>
+        </div>
+        <div class="grid grid-cols-3 gap-4 text-xs font-mono text-gray-800 mt-2">
+          <div class="border-b border-gray-400 pb-1">ФИО ученика: _____________________________________</div>
+          <div class="border-b border-gray-400 pb-1">Класс: ______________</div>
+          <div class="border-b border-gray-400 pb-1">Дата: «____» ____________ 20____ г.</div>
+        </div>
+      </div>
+
+      <!-- Карточка настроек (скрывается при печати) -->
+      <section class="settings-card bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 md:p-8 mb-8 no-print transition-all duration-300 hover:shadow-md">
+        
+        <div class="flex items-center gap-2 pb-4 mb-6 border-b border-slate-150">
+          <i class="fa-solid fa-sliders text-indigo-500 text-lg"></i>
+          <h2 class="text-lg font-bold text-slate-800">Конфигуратор генерации</h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
+          
+          <!-- Система Счисления -->
+          <div class="space-y-4">
+            <div class="flex justify-between items-center">
+              <label class="block text-sm font-bold text-slate-700">Система счисления примеров:</label>
+              <span class="text-xs text-slate-500 font-mono">основание {2–36}</span>
+            </div>
+            
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="setBase(2)" class="btn-base-fast px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-bold tracking-wide transition-all duration-200 cursor-pointer" data-base="2">2</button>
+              <button onclick="setBase(8)" class="btn-base-fast px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-bold tracking-wide transition-all duration-200 cursor-pointer" data-base="8">8</button>
+              <button onclick="setBase(10)" class="btn-base-fast px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-bold tracking-wide transition-all duration-200 cursor-pointer" data-base="10">10</button>
+              <button onclick="setBase(16)" class="btn-base-fast px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-bold tracking-wide transition-all duration-200 cursor-pointer" data-base="16">16</button>
+              
+              <div class="relative flex items-center flex-1 min-w-[100px]">
+                <input type="number" id="base-custom" min="2" max="36" value="2" placeholder="Своё" 
+                  class="w-full pl-3 pr-8 py-2 border border-slate-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 rounded-lg text-sm font-medium focus:outline-none transition-all duration-200 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+                <span class="absolute right-3 text-slate-400 text-xs font-semibold select-none">осн</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Выбор Арифметических Операций -->
+          <div class="space-y-4">
+            <div class="flex justify-between items-center">
+              <label class="block text-sm font-bold text-slate-700">Математическая операция:</label>
+              <span id="op-validation-warning" class="text-xs text-red-500 font-semibold hidden">Отметьте хотя бы одно!</span>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-3">
+              <!-- Сложение -->
+              <label class="flex items-center justify-between p-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 transition-all cursor-pointer select-none">
+                <div class="flex items-center gap-2">
+                  <span class="flex items-center justify-center w-6 h-6 rounded-lg bg-indigo-50 text-indigo-600 font-extrabold text-sm">+</span>
+                  <span class="text-sm font-semibold text-slate-700">Сложение</span>
+                </div>
+                <input type="checkbox" id="op-addition" checked onchange="validateOperations()" class="w-4.5 h-4.5 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500 cursor-pointer">
+              </label>
+              
+              <!-- Умножение -->
+              <label class="flex items-center justify-between p-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 transition-all cursor-pointer select-none">
+                <div class="flex items-center gap-2">
+                  <span class="flex items-center justify-center w-6 h-6 rounded-lg bg-violet-50 text-violet-600 font-extrabold text-sm">×</span>
+                  <span class="text-sm font-semibold text-slate-700">Умножение</span>
+                </div>
+                <input type="checkbox" id="op-multiplication" onchange="validateOperations()" class="w-4.5 h-4.5 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500 cursor-pointer">
+              </label>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Дополнительные параметры: Количество и диапазон в 10 СС -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 mt-6 pt-6 border-t border-slate-100">
+          
+          <!-- Количество примеров -->
+          <div class="space-y-2">
+            <label class="block text-sm font-bold text-slate-700">Количество генерируемых примеров:</label>
+            <div class="flex items-center gap-3">
+              <button id="btn-count-dec" class="w-10 h-10 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 hover:text-slate-900 rounded-xl font-bold flex items-center justify-center transition-all duration-200 text-lg border border-slate-200/40 shadow-sm cursor-pointer select-none">
+                <i class="fa-solid fa-minus"></i>
+              </button>
+              <input type="number" id="input-count" min="1" max="50" value="5" 
+                class="w-20 text-center border-slate-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 rounded-xl py-2 font-bold focus:outline-none transition-all duration-200 text-base md:text-lg [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+              <button id="btn-count-inc" class="w-10 h-10 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 hover:text-slate-900 rounded-xl font-bold flex items-center justify-center transition-all duration-200 text-lg border border-slate-200/40 shadow-sm cursor-pointer select-none">
+                <i class="fa-solid fa-plus"></i>
+              </button>
+              <span class="text-xs text-slate-500 font-medium font-mono">за раз {1–50}</span>
+            </div>
+          </div>
+
+          <!-- Диапазон десятичных значений -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center">
+              <label class="block text-sm font-bold text-slate-700">Диапазон чисел (в десятичной системе):</label>
+              <span class="text-xs text-slate-500 font-mono">сложность величин</span>
+            </div>
+            
+            <div class="flex items-center gap-2">
+              <div class="relative flex items-center flex-1">
+                <span class="absolute left-3 text-slate-400 text-xs font-semibold select-none">от</span>
+                <input type="number" id="range-from" min="0" value="1" 
+                  class="w-full pl-9 pr-3 py-2 border border-slate-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 rounded-xl text-sm font-mono font-medium focus:outline-none transition-all duration-200 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+              </div>
+              <span class="text-slate-400 font-semibold select-none px-1">и</span>
+              <div class="relative flex items-center flex-1">
+                <span class="absolute left-3 text-slate-400 text-xs font-semibold select-none">до</span>
+                <input type="number" id="range-to" min="1" value="255" 
+                  class="w-full pl-9 pr-3 py-2 border border-slate-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 rounded-xl text-sm font-mono font-medium focus:outline-none transition-all duration-200 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Кнопки управления генерацией -->
+        <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3.5 mt-8 pt-6 border-t border-slate-100 font-sans">
+          <button id="btn-generate" class="flex-1 sm:flex-initial px-6 py-3.5 bg-indigo-600 hover:bg-indigo-700 hover:shadow-indigo-200 active:bg-indigo-800 text-white rounded-xl font-bold transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-magic-wand-sparkles"></i> Сгенерировать
+          </button>
+          
+          <button id="btn-toggle-answers" class="px-5 py-3.5 bg-slate-100 hover:bg-slate-250 active:bg-slate-200 text-slate-700 hover:text-slate-900 border border-slate-200 rounded-xl font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer">
+            <i class="fa-regular fa-eye-slash" id="toggle-answers-icon"></i> <span id="toggle-answers-text">Показать все ответы</span>
+          </button>
+          
+          <button id="btn-print-handout" class="px-5 py-3.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 hover:border-emerald-300 text-emerald-700 font-semibold text-sm rounded-xl transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-print"></i> Печать примеров
+          </button>
+          
+          <div class="sm:ml-auto flex items-center">
+            <button id="btn-clear-all" class="w-full sm:w-auto px-5 py-3.5 bg-rose-50 hover:bg-rose-100 border border-rose-150 hover:border-rose-250 text-rose-600 hover:text-rose-700 rounded-xl font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer">
+              <i class="fa-regular fa-trash-can"></i> Очистить список
+            </button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Раздел сгенерированных примеров -->
+      <section class="space-y-4">
+        
+        <!-- Заголовок у карточек -->
+        <div class="flex items-center justify-between px-2 py-1.5 no-print">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-list-check text-indigo-500"></i>
+            <h3 class="text-base font-bold text-slate-800">Список сгенерированных примеров</h3>
+          </div>
+          <span id="label-count" class="bg-indigo-100 text-indigo-900 px-3 py-1 rounded-full text-xs font-bold font-mono shadow-sm">
+            Всего: 0
+          </span>
+        </div>
+
+        <!-- Контейнер для вывода сгенерированных карточек в ультракомпактном виде -->
+        <div id="examples-container" class="examples-grid grid grid-cols-1 gap-3 pb-12">
+          <!-- Здесь будут компактные строки заданий -->
+        </div>
+
+      </section>
+    </main>
+
+    <!-- Подвал страницы (скрывается при печати) -->
+    <footer class="max-w-6xl mx-auto px-4 mt-12 text-center text-xs md:text-sm text-slate-400 border-t border-slate-200/80 pt-6 no-print">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <p>© 2026 Генератор арифметики в системах счисления. Полезный ассистент учителя информатики.</p>
+        <p class="font-mono text-[11px] bg-slate-100 px-2.5 py-1 rounded border border-slate-200/50">HTML + Tailwind + VanillaJS</p>
+      </div>
+    </footer>
+
+    <!-- CSS-only Print layout configuration -->
+    <div id="print-sheet-examples" class="hidden print:block"></div>
+
+
+    <!-- Скрипт логики генератора -->
+    <script>
+      // Инициализация глобального стейта приложения
+      let state = {
+        base: 2,
+        ops: {
+          addition: true,
+          multiplication: false
+        },
+        count: 5,
+        rangeFrom: 1,
+        rangeTo: 255,
+        examples: [],
+        lastId: 0
+      };
+
+      // Базовый ключ для сохранения локального состояния
+      const LOCAL_STORAGE_KEY = 'arithmetic_generator_state_v2';
+
+      // Элементы ввода из DOM
+      let baseInput, countInput, rangeFromInput, rangeToInput, container, labelCount, btnScrollTop;
+
+      // Инициализируем событие при первой загрузке
+      document.addEventListener('DOMContentLoaded', () => {
+        baseInput = document.getElementById('base-custom');
+        countInput = document.getElementById('input-count');
+        rangeFromInput = document.getElementById('range-from');
+        rangeToInput = document.getElementById('range-to');
+        container = document.getElementById('examples-container');
+        labelCount = document.getElementById('label-count');
+        btnScrollTop = document.getElementById('btn-scroll-top');
+
+        loadSavedState();
+        syncBaseButtons();
+        
+        // Слушаем изменение пользовательских оснований
+        baseInput.addEventListener('change', () => {
+          clampInput(baseInput, 2, 36);
+          state.base = parseInt(baseInput.value) || 2;
+          syncBaseButtons();
+          saveInputValuesToStorage();
+        });
+
+        // Слушаем при вводе/наборе
+        baseInput.addEventListener('keyup', () => {
+          state.base = parseInt(baseInput.value) || 2;
+          syncBaseButtons();
+        });
+
+        // Слушатели для полей диапазона и количества
+        rangeFromInput.addEventListener('change', () => {
+          clampInput(rangeFromInput, 0, 999999);
+          state.rangeFrom = parseInt(rangeFromInput.value) || 1;
+          saveInputValuesToStorage();
+        });
+        rangeToInput.addEventListener('change', () => {
+          clampInput(rangeToInput, 1, 999999);
+          state.rangeTo = parseInt(rangeToInput.value) || 255;
+          saveInputValuesToStorage();
+        });
+        countInput.addEventListener('change', () => {
+          clampInput(countInput, 1, 50);
+          state.count = parseInt(countInput.value) || 5;
+          saveInputValuesToStorage();
+        });
+
+        // Кнопки количества -/+
+        document.getElementById('btn-count-dec').addEventListener('click', () => {
+          let val = parseInt(countInput.value) || 5;
+          if (val > 1) {
+            countInput.value = val - 1;
+            state.count = val - 1;
+            saveInputValuesToStorage();
+          }
+        });
+        document.getElementById('btn-count-inc').addEventListener('click', () => {
+          let val = parseInt(countInput.value) || 5;
+          if (val < 50) {
+            countInput.value = val + 1;
+            state.count = val + 1;
+            saveInputValuesToStorage();
+          }
+        });
+
+        // Управление видимостью кнопки прокрутки наверх
+        window.addEventListener('scroll', () => {
+          if (window.scrollY > 300) {
+            btnScrollTop.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-20');
+            btnScrollTop.classList.add('opacity-100', 'pointer-events-auto', 'translate-y-0');
+          } else {
+            btnScrollTop.classList.add('opacity-0', 'pointer-events-none', 'translate-y-20');
+            btnScrollTop.classList.remove('opacity-100', 'pointer-events-auto', 'translate-y-0');
+          }
+        });
+
+        btnScrollTop.addEventListener('click', () => {
+          window.scrollTo({top: 0, behavior: 'smooth'});
+        });
+
+        // Привязываем события кнопкам через Event Listeners (для 100% стабильности в песочницах)
+        document.getElementById('btn-generate').addEventListener('click', generateExamples);
+        document.getElementById('btn-toggle-answers').addEventListener('click', toggleAllAnswers);
+        document.getElementById('btn-print-handout').addEventListener('click', printHandout);
+        document.getElementById('btn-clear-all').addEventListener('click', clearAll);
+
+        // Восстановление настроек диапазонов и оснований (при наличии в storage)
+        loadSavedInputs();
+        syncBaseButtons();
+      });
+
+      // Ограничитель числового ввода
+      function clampInput(inputEl, minVal, maxVal) {
+        let val = parseInt(inputEl.value);
+        if (isNaN(val)) {
+          inputEl.value = minVal;
+          return;
+        }
+        if (val < minVal) val = minVal;
+        if (val > maxVal) val = maxVal;
+        inputEl.value = val;
+      }
+
+      // Выбор быстрого основания
+      function setBase(value) {
+        baseInput.value = value;
+        state.base = value;
+        syncBaseButtons();
+        saveInputValuesToStorage();
+      }
+
+      // Синхронизация подсветки быстрых кнопок в зависимости от значений полей
+      function syncBaseButtons() {
+        if (!baseInput) return;
+        const currentBase = parseInt(baseInput.value) || 2;
+
+        // Синхронизация подсветки
+        document.querySelectorAll('.btn-base-fast').forEach(btn => {
+          const val = parseInt(btn.getAttribute('data-base'));
+          if (val === currentBase) {
+            btn.className = "btn-base-fast px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-bold tracking-wide transition-all duration-200 shadow-md scale-105 cursor-pointer select-none";
+          } else {
+            btn.className = "btn-base-fast px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-bold tracking-wide transition-all duration-200 cursor-pointer select-none";
+          }
+        });
+      }
+
+      // Валидация арифметических чекбоксов
+      function validateOperations() {
+        const addChecked = document.getElementById('op-addition').checked;
+        const mulChecked = document.getElementById('op-multiplication').checked;
+        const warn = document.getElementById('op-validation-warning');
+        
+        state.ops.addition = addChecked;
+        state.ops.multiplication = mulChecked;
+        
+        let isValid = addChecked || mulChecked;
+        if (!isValid) {
+          warn.classList.remove('hidden');
+          document.getElementById('btn-generate').disabled = true;
+          document.getElementById('btn-generate').classList.add('opacity-50', 'pointer-events-none');
+        } else {
+          warn.classList.add('hidden');
+          document.getElementById('btn-generate').disabled = false;
+          document.getElementById('btn-generate').classList.remove('opacity-50', 'pointer-events-none');
+        }
+        
+        saveInputValuesToStorage();
+      }
+
+      // Конвертирует число из 10-й системы в заданное основание (поддерживает буквы A–Z)
+      function convertDecimalToBase(decimalValue, base) {
+        return decimalValue.toString(base).toUpperCase();
+      }
+
+      // Логика генерации случайных примеров по заданным параметрам
+      function generateExamples() {
+        let currentBase = parseInt(baseInput.value) || 2;
+        let count = parseInt(countInput.value) || 5;
+        let rangeFrom = parseInt(rangeFromInput.value);
+        let rangeTo = parseInt(rangeToInput.value);
+
+        // Мягкая инициализация ошибочных интервалов
+        if (isNaN(rangeFrom)) rangeFrom = 1;
+        if (isNaN(rangeTo)) rangeTo = 255;
+
+        // Корректировка, если 'от' больше 'до'
+        if (rangeFrom > rangeTo) {
+          const temp = rangeFrom;
+          rangeFrom = rangeTo;
+          rangeTo = temp;
+          rangeFromInput.value = rangeFrom;
+          rangeToInput.value = rangeTo;
+        }
+
+        const activeOps = [];
+        if (document.getElementById('op-addition').checked) activeOps.push('+');
+        if (document.getElementById('op-multiplication').checked) activeOps.push('×');
+
+        if (activeOps.length === 0) {
+          activeOps.push('+');
+        }
+
+        const newExamples = [];
+        for (let i = 0; i < count; i++) {
+          // Случайное число в диапазоне
+          const num1 = Math.floor(Math.random() * (rangeTo - rangeFrom + 1)) + rangeFrom;
+          const num2 = Math.floor(Math.random() * (rangeTo - rangeFrom + 1)) + rangeFrom;
+          
+          const op = activeOps[Math.floor(Math.random() * activeOps.length)];
+          let ansDecimal = 0;
+          if (op === '+') {
+            ansDecimal = num1 + num2;
+          } else {
+            ansDecimal = num1 * num2;
+          }
+
+          const num1Str = convertDecimalToBase(num1, currentBase);
+          const num2Str = convertDecimalToBase(num2, currentBase);
+          const answerStr = convertDecimalToBase(ansDecimal, currentBase);
+
+          state.lastId++;
+          newExamples.push({
+            id: 'item-' + Date.now() + '-' + state.lastId + '-' + Math.floor(Math.random() * 1000),
+            num1: num1,
+            num2: num2,
+            op: op,
+            ans: ansDecimal,
+            num1Str: num1Str,
+            num2Str: num2Str,
+            answer: answerStr,
+            base: currentBase,
+            answerVisible: false
+          });
+        }
+
+        // Объединяем с уже существующими
+        state.examples = [...state.examples, ...newExamples];
+        
+        saveStateToStorage();
+        renderExamples();
+        
+        // Плавная прокрутка вниз к добавленным примерам
+        setTimeout(() => {
+          const firstNewCard = document.getElementById(newExamples[0].id);
+          if (firstNewCard) {
+            firstNewCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }, 100);
+      }
+
+      // Показ / Скрытие ответа для конкретной строки
+      function toggleAnswer(id) {
+        const index = state.examples.findIndex(ex => ex.id === id);
+        if (index === -1) return;
+
+        state.examples[index].answerVisible = !state.examples[index].answerVisible;
+        saveStateToStorage();
+        
+        // Быстрое локальное обновление ДОМ-элементов
+        const ex = state.examples[index];
+        const ansDisplay = document.getElementById(`ans-display-${id}`);
+        const subDisplay = document.getElementById(`ans-sub-${id}`);
+        const btnText = document.getElementById(`btn-text-${id}`);
+        const btnIcon = document.getElementById(`btn-icon-${id}`);
+
+        if (ex.answerVisible) {
+          if (ansDisplay) {
+            ansDisplay.textContent = ex.answer;
+            ansDisplay.className = "break-all text-emerald-600 underline decoration-dotted decoration-emerald-300 print:text-black print:decoration-transparent font-bold animate-fade-in";
+          }
+          if (subDisplay) {
+            subDisplay.className = "text-[10px] md:text-xs font-sans font-bold text-emerald-500 bg-emerald-50 px-1 py-0.2 rounded ml-0.5 relative -bottom-0.5 shrink-0 print:text-black print:bg-transparent";
+          }
+          if (btnText) btnText.textContent = 'Скрыть';
+          if (btnIcon) {
+            btnIcon.className = "fa-regular fa-eye-slash text-[10px]";
+          }
+        } else {
+          if (ansDisplay) {
+            ansDisplay.textContent = '?';
+            ansDisplay.className = "break-all text-slate-400";
+          }
+          if (subDisplay) {
+            subDisplay.className = "text-[10px] md:text-xs font-sans font-bold text-indigo-600 bg-indigo-50 px-1 py-0.2 rounded ml-0.5 relative -bottom-0.5 shrink-0";
+          }
+          if (btnText) btnText.textContent = 'Ответ';
+          if (btnIcon) {
+            btnIcon.className = "fa-regular fa-eye text-[10px]";
+          }
+        }
+        
+        updateToggleAllButtonText();
+      }
+
+      // Toggle всех ответов разом
+      function toggleAllAnswers() {
+        if (state.examples.length === 0) return;
+
+        // Если хотя бы один ответ скрыт, то показываем все. Иначе — скрываем все.
+        const anyHidden = state.examples.some(ex => !ex.answerVisible);
+        state.examples.forEach(ex => {
+          ex.answerVisible = anyHidden;
+        });
+
+        saveStateToStorage();
+        renderExamples();
+      }
+
+      // Обновляет текст и иконку на кнопке глобального переключения ответов
+      function updateToggleAllButtonText() {
+        const toggleBtn = document.getElementById('btn-toggle-answers');
+        if (!toggleBtn) return;
+        const icon = document.getElementById('toggle-answers-icon');
+        const textSpan = document.getElementById('toggle-answers-text');
+        
+        if (state.examples.length === 0) {
+          toggleBtn.classList.add('opacity-50', 'pointer-events-none');
+          return;
+        } else {
+          toggleBtn.classList.remove('opacity-50', 'pointer-events-none');
+        }
+
+        const anyHidden = state.examples.some(ex => !ex.answerVisible);
+        if (anyHidden) {
+          icon.className = "fa-regular fa-eye";
+          textSpan.textContent = "Показать все ответы";
+        } else {
+          icon.className = "fa-regular fa-eye-slash";
+          textSpan.textContent = "Скрыть все ответы";
+        }
+      }
+
+      // Удаление конкретной строки
+      function removeExample(id) {
+        const card = document.getElementById(id);
+        if (card) {
+          // Эффект угасания строки перед удалением
+          card.classList.add('opacity-0', 'scale-95', 'transition-all', 'duration-150');
+          setTimeout(() => {
+            state.examples = state.examples.filter(ex => ex.id !== id);
+            saveStateToStorage();
+            renderExamples();
+          }, 150);
+        }
+      }
+
+      // Очистка всего списка примеров
+      function clearAll() {
+        if (state.examples.length === 0) return;
+        
+        if (confirm('Вы уверены, что хотите удалить все сгенерированные примеры? Номера сбросятся.')) {
+          state.examples = [];
+          state.lastId = 0;
+          saveStateToStorage();
+          renderExamples();
+        }
+      }
+
+      // Функция вызова печати
+      function printHandout() {
+        if (state.examples.length === 0) {
+          alert('Сначала сгенерируйте хотя бы один пример для печати!');
+          return;
+        }
+        window.print();
+      }
+
+      // Отрисовка контента у примеров (в плотный компактный вид)
+      function renderExamples() {
+        if (!container) return;
+        labelCount.textContent = `Всего: ${state.examples.length}`;
+        updateToggleAllButtonText();
+
+        const printSheet = document.getElementById('print-sheet-examples');
+
+        if (state.examples.length === 0) {
+          container.innerHTML = `
+            <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center no-print flex flex-col items-center justify-center space-y-4">
+              <div class="w-16 h-16 bg-indigo-50 rounded-full flex items-center justify-center text-indigo-500 text-2xl shadow-inner">
+                <i class="fa-solid fa-layer-group"></i>
+              </div>
+              <div class="max-w-md">
+                <h4 class="text-slate-800 font-bold text-lg mb-1">Список примеров пуст</h4>
+                <p class="text-slate-500 text-sm">
+                  Выберите систему счисления, диапазон чисел и количество, затем нажмите кнопку <span class="font-bold text-indigo-600">«Сгенерировать»</span>.
+                </p>
+              </div>
+            </div>
+          `;
+          printSheet.innerHTML = '';
+          return;
+        }
+
+        let html = '';
+        let printHtml = '';
+
+        // Generate printable layout wrapper
+        printHtml += `
+          <div class="examples-grid print:grid grid grid-cols-1 gap-3">
+        `;
+
+        state.examples.forEach((ex, index) => {
+          const displayIdx = index + 1;
+
+          html += `
+            <div id="${ex.id}" class="task-card bg-white rounded-xl shadow-sm border border-slate-200/80 py-2.5 px-4 flex items-center justify-between gap-4 transition-all duration-200 hover:shadow-md">
+              
+              <!-- Левая часть: Номер + Крупное задание со встроенным ответом/вопросом -->
+              <div class="flex items-center gap-3.5 flex-1 min-w-0 py-0.5">
+                <!-- Порядковый номер -->
+                <span class="text-sm font-bold font-mono text-slate-400 shrink-0 border-r border-slate-100 pr-2.5 select-none font-sans">
+                  #${displayIdx}
+                </span>
+ 
+                <!-- Само задание + ответ/вопросик, с flex-wrap для переноса длинных значений -->
+                <div class="flex flex-wrap items-center font-mono text-lg md:text-2xl font-bold text-slate-800 tracking-wide select-all min-w-0">
+                  <span class="shrink-0">${ex.num1Str}</span>
+                  <sub class="text-[10.5px] md:text-xs font-sans font-bold text-indigo-600 bg-indigo-50 px-1 py-0.2 rounded ml-0.5 relative -bottom-0.5 shrink-0" style="vertical-align: sub;">${ex.base}</sub>
+                  
+                  <span class="text-indigo-400 text-base md:text-xl font-sans font-extrabold mx-1.5 shrink-0 select-none">${ex.op}</span>
+                  
+                  <span class="shrink-0">${ex.num2Str}</span>
+                  <sub class="text-[10.5px] md:text-xs font-sans font-bold text-indigo-600 bg-indigo-50 px-1 py-0.2 rounded ml-0.5 relative -bottom-0.5 shrink-0" style="vertical-align: sub;">${ex.base}</sub>
+                  
+                  <span class="text-slate-300 mx-2 text-base md:text-xl font-sans shrink-0 select-none">=</span>
+                  
+                  <span id="ans-display-${ex.id}" class="break-all ${ex.answerVisible ? 'text-emerald-600 underline decoration-dotted decoration-emerald-300 print:text-black print:decoration-transparent font-bold animate-fade-in' : 'text-slate-400'}">${ex.answerVisible ? ex.answer : '?'}</span>
+                  <sub id="ans-sub-${ex.id}" class="text-[10.5px] md:text-xs font-sans font-bold ${ex.answerVisible ? 'text-emerald-500 bg-emerald-50 print:text-black print:bg-transparent' : 'text-indigo-600 bg-indigo-50'} px-1 py-0.2 rounded ml-0.5 relative -bottom-0.5 shrink-0" style="vertical-align: sub;">${ex.base}</sub>
+                </div>
+              </div>
+
+              <!-- Правая фиксированная часть с кнопками (не двигается при открытии ответа) -->
+              <div class="flex items-center gap-2 flex-shrink-0 no-print ml-4 font-sans">
+                <!-- Кнопка "ответ / скрыть" (сохраняет неизменную ширину) -->
+                <button onclick="toggleAnswer('${ex.id}')" class="w-20 md:w-24 h-8 px-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-150 rounded-lg text-xs font-bold transition-all duration-150 flex items-center justify-center gap-1 cursor-pointer select-none">
+                  <i id="btn-icon-${ex.id}" class="fa-regular ${ex.answerVisible ? 'fa-eye-slash' : 'fa-eye'} text-[10px]"></i>
+                  <span id="btn-text-${ex.id}">${ex.answerVisible ? 'Скрыть' : 'Ответ'}</span>
+                </button>
+
+                <!-- Крестик удаления -->
+                <button onclick="removeExample('${ex.id}')" class="w-8 h-8 bg-slate-50 hover:!bg-rose-50 hover:!text-rose-600 text-slate-400 rounded-lg flex items-center justify-center transition-all duration-150 cursor-pointer text-sm shrink-0" title="Удалить карточку">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+
+            </div>
+          `;
+
+          // Печатная карточка
+          printHtml += `
+            <div class="task-card bg-white rounded-lg border border-dashed border-slate-400 py-1.5 px-3 flex items-center justify-between gap-2 text-black text-sm">
+              <div class="flex items-center gap-2">
+                <span class="font-bold">#${displayIdx}</span>
+                <span class="font-mono text-base font-bold">${ex.num1Str}<sub>${ex.base}</sub> ${ex.op} ${ex.num2Str}<sub>${ex.base}</sub> = </span>
+                <span class="font-mono text-base font-bold underline decoration-dotted decoration-slate-400">${ex.answerVisible ? ex.answer : '?'}</span><sub>${ex.base}</sub>
+              </div>
+            </div>
+          `;
+        });
+
+        printHtml += `</div>`;
+
+        container.innerHTML = html;
+        printSheet.innerHTML = printHtml;
+      }
+
+      // Сохранение состояния в LocalStorage
+      function saveStateToStorage() {
+        try {
+          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          console.error("Ошибка при записи в LocalStorage", e);
+        }
+      }
+
+      // Загрузка состояния из LocalStorage
+      function loadSavedState() {
+        try {
+          const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+          if (raw) {
+            state = JSON.parse(raw);
+            if (!state.examples) state.examples = [];
+            if (!state.lastId) {
+              state.lastId = state.examples.length;
+            }
+          }
+        } catch (e) {
+          console.error("Ошибка при чтении из LocalStorage", e);
+        }
+        renderExamples();
+      }
+
+      // Сохранение значений полей в LocalStorage
+      function saveInputValuesToStorage() {
+        const inputs = {
+          base: baseInput.value,
+          addition: document.getElementById('op-addition').checked,
+          multiplication: document.getElementById('op-multiplication').checked,
+          count: countInput.value,
+          rangeFrom: rangeFromInput.value,
+          rangeTo: rangeToInput.value
+        };
+        try {
+          localStorage.setItem('arithmetic_generator_inputs_v2', JSON.stringify(inputs));
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
+      // Загрузка сохраненных значений полей
+      function loadSavedInputs() {
+        try {
+          const raw = localStorage.getItem('arithmetic_generator_inputs_v2');
+          if (raw) {
+            const inputs = JSON.parse(raw);
+            if (inputs.base) {
+              baseInput.value = inputs.base;
+              state.base = parseInt(inputs.base) || 2;
+            }
+            if (inputs.addition !== undefined) {
+              document.getElementById('op-addition').checked = inputs.addition;
+              state.ops.addition = inputs.addition;
+            }
+            if (inputs.multiplication !== undefined) {
+              document.getElementById('op-multiplication').checked = inputs.multiplication;
+              state.ops.multiplication = inputs.multiplication;
+            }
+            if (inputs.count) {
+              countInput.value = inputs.count;
+              state.count = parseInt(inputs.count) || 5;
+            }
+            if (inputs.rangeFrom) {
+              rangeFromInput.value = inputs.rangeFrom;
+              state.rangeFrom = parseInt(inputs.rangeFrom) || 1;
+            }
+            if (inputs.rangeTo) {
+              rangeToInput.value = inputs.rangeTo;
+              state.rangeTo = parseInt(inputs.rangeTo) || 255;
+            }
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
+      // Делаем функции доступными глобально
+      window.setBase = setBase;
+      window.toggleAnswer = toggleAnswer;
+      window.removeExample = removeExample;
+    </script>
+  </body>
+</html>
