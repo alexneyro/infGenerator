@@ -62,6 +62,15 @@
         animation: fadeIn 0.12s ease-out forwards;
       }
 
+      /* Индекс основания системы счисления (чистый математический нижний индекс) */
+      .base-badge {
+        font-family: 'Inter', sans-serif;
+        font-variant-numeric: tabular-nums lining-nums;
+        letter-spacing: 0.04em;
+        line-height: 1;
+        vertical-align: sub;
+      }
+
       /* Стилизация для печати */
       @media print {
         header, 
@@ -571,7 +580,7 @@
             ansDisplay.className = "break-all text-emerald-600 underline decoration-dotted decoration-emerald-300 print:text-black print:decoration-transparent font-bold animate-fade-in";
           }
           if (subDisplay) {
-            subDisplay.className = "text-[10px] md:text-xs font-sans font-bold text-emerald-500 bg-emerald-50 px-1.5 py-0.2 rounded ml-1 relative -bottom-0.5 shrink-0 print:text-black print:bg-transparent";
+            subDisplay.className = "base-badge inline-block text-sm md:text-base font-bold text-indigo-700 ml-0.5 translate-y-1.5 shrink-0 select-none print:text-black";
           }
           if (btnText) btnText.textContent = 'Скрыть';
           if (btnIcon) {
@@ -583,7 +592,7 @@
             ansDisplay.className = "break-all text-slate-400";
           }
           if (subDisplay) {
-            subDisplay.className = "text-[10px] md:text-xs font-sans font-bold text-indigo-600 bg-indigo-50 px-1.5 py-0.2 rounded ml-1 relative -bottom-0.5 shrink-0";
+            subDisplay.className = "base-badge inline-block text-sm md:text-base font-bold text-indigo-700 ml-0.5 translate-y-1.5 shrink-0 select-none print:text-black";
           }
           if (btnText) btnText.textContent = 'Ответ';
           if (btnIcon) {
@@ -707,12 +716,12 @@
                 <!-- Само задание + ответ/вопросик, с flex-wrap для переноса длинных значений -->
                 <div class="flex flex-wrap items-center font-mono text-xl md:text-2xl font-bold text-slate-800 tracking-wide select-all min-w-0">
                   <span class="shrink-0">${ex.condition}</span>
-                  <sub class="text-[10px] md:text-xs font-sans font-bold text-indigo-600 bg-indigo-50 px-1.5 py-0.2 rounded ml-1 relative -bottom-0.5 shrink-0" style="vertical-align: sub;">${ex.fromBase}</sub>
+                  <sub class="base-badge inline-block text-sm md:text-base font-bold text-indigo-700 ml-0.5 translate-y-1.5 shrink-0 select-none print:text-black">${ex.fromBase}</sub>
                   
                   <i class="fa-solid fa-arrow-right text-indigo-300 mx-2.5 text-sm md:text-base shrink-0 select-none"></i>
                   
                   <span id="ans-display-${ex.id}" class="break-all ${ex.answerVisible ? 'text-emerald-600 underline decoration-dotted decoration-emerald-300 print:text-black print:decoration-transparent font-bold animate-fade-in' : 'text-slate-400'}">${ex.answerVisible ? ex.answer : '?'}</span>
-                  <sub id="ans-sub-${ex.id}" class="text-[10px] md:text-xs font-sans font-bold ${ex.answerVisible ? 'text-emerald-500 bg-emerald-50 print:text-black print:bg-transparent' : 'text-indigo-600 bg-indigo-50'} px-1.5 py-0.2 rounded ml-1 relative -bottom-0.5 shrink-0" style="vertical-align: sub;">${ex.toBase}</sub>
+                  <sub id="ans-sub-${ex.id}" class="base-badge inline-block text-sm md:text-base font-bold text-indigo-700 ml-0.5 translate-y-1.5 shrink-0 select-none print:text-black">${ex.toBase}</sub>
                 </div>
               </div>
 
