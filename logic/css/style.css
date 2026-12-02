@@ -45,10 +45,17 @@ body {
 header {
     background: linear-gradient(to right, #4338ca 0%, #4f46e5 50%, #7c3aed 100%);
     color: white;
-    padding: 2rem 1.5rem;
+    padding: 2rem 0;
     text-align: center;
     box-shadow: var(--shadow-lg);
     position: relative;
+}
+
+.header-content {
+    max-width: 72rem;
+    width: 100%;
+    margin: 0 auto;
+    padding: 0 1rem;
 }
 
 header h1 {
@@ -70,12 +77,17 @@ header h1 i {
 
 /* ==================== MAIN LAYOUT ==================== */
 main {
-    max-width: 900px;
+    max-width: 72rem;
+    width: 100%;
     margin: 0 auto;
     padding: 1.5rem 1rem;
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
+}
+
+.print-header {
+    display: none;
 }
 
 /* ==================== SETTINGS PANEL ==================== */
@@ -318,8 +330,9 @@ main {
 /* ==================== ACTION BUTTONS ==================== */
 .action-buttons {
     display: flex;
-    gap: 0.75rem;
     flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
 }
 
 .btn {
@@ -352,15 +365,41 @@ main {
     box-shadow: 0 4px 12px rgba(79, 70, 229, 0.45);
 }
 
+.btn-toggle-all {
+    background: #f8fafc;
+    color: #334155;
+    border: 1px solid #e2e8f0;
+}
+
+.btn-toggle-all:hover,
+.btn-toggle-all.active {
+    background: #f1f5f9;
+    color: #1e293b;
+    border-color: #cbd5e1;
+}
+
+.btn-print {
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+}
+
+.btn-print:hover {
+    background: #d1fae5;
+    color: #065f46;
+    border-color: #6ee7b7;
+}
+
 .btn-clear {
-    background: var(--surface);
-    color: var(--danger);
-    border: 1px solid var(--danger-light);
+    margin-left: auto;
+    background: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
 }
 
 .btn-clear:hover {
-    background: #fef2f2;
-    border-color: var(--danger);
+    background: #fee2e2;
+    border-color: #fca5a5;
 }
 
 /* ==================== EXAMPLES SECTION ==================== */
@@ -653,17 +692,19 @@ main {
 
 /* ==================== FOOTER ==================== */
 footer {
+    max-width: 72rem;
+    width: 100%;
+    margin: 2rem auto 0;
     text-align: center;
     padding: 1.5rem 1rem;
     color: var(--text-light);
     font-size: 0.8rem;
-    margin-top: 2rem;
 }
 
 /* ==================== RESPONSIVE ==================== */
 @media (max-width: 720px) {
     header {
-        padding: 1.25rem 1rem;
+        padding: 1.25rem 0;
     }
 
     header h1 {
@@ -671,7 +712,7 @@ footer {
     }
 
     main {
-        padding: 1rem 0.75rem;
+        padding: 1rem;
     }
 
     .settings-panel {
@@ -700,6 +741,11 @@ footer {
 
     .action-buttons {
         flex-direction: column;
+        align-items: stretch;
+    }
+
+    .btn-clear {
+        margin-left: 0;
     }
 
     .btn {
@@ -729,21 +775,161 @@ footer {
 
 /* ==================== PRINT STYLES ==================== */
 @media print {
-    header, .settings-panel, .card-actions, footer {
+    header,
+    .settings-panel,
+    .examples-header,
+    .card-actions,
+    .card-meta,
+    .action-buttons,
+    .empty-state,
+    footer {
         display: none !important;
     }
-    
-    .examples-section {
-        break-inside: avoid;
+
+    body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        min-height: auto;
     }
-    
-    .example-card {
-        box-shadow: none;
-        border: 1px solid #ccc;
-        break-inside: avoid;
+
+    main {
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        gap: 0 !important;
     }
-    
-    .card-table-container {
+
+    .print-header {
         display: block !important;
+        margin-bottom: 1rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid #94a3b8;
+        color: #000000;
+    }
+
+    .print-header h1 {
+        font-size: 1.35rem;
+        font-weight: 700;
+        color: #000000;
+        margin-bottom: 0.75rem;
+        text-align: left;
+    }
+
+    .print-meta {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 1.25rem;
+        font-size: 0.82rem;
+        color: #1e293b;
+    }
+
+    .print-field {
+        display: flex;
+        align-items: flex-end;
+        gap: 0.35rem;
+        white-space: nowrap;
+    }
+
+    .print-field-name {
+        flex: 2;
+        min-width: 0;
+    }
+
+    .print-field-class {
+        flex: 0.75;
+        min-width: 0;
+    }
+
+    .print-field-date {
+        flex: 0 0 auto;
+    }
+
+    .print-line {
+        display: inline-block;
+        flex: 1;
+        min-width: 24px;
+        border-bottom: 1px solid #475569;
+        height: 1em;
+    }
+
+    .print-line-short {
+        flex: 0 0 22px;
+        min-width: 22px;
+    }
+
+    .print-line-month {
+        flex: 0 0 76px;
+        min-width: 76px;
+    }
+
+    .print-line-year {
+        flex: 0 0 20px;
+        min-width: 20px;
+    }
+
+    .examples-section {
+        min-height: auto !important;
+    }
+
+    .examples-list {
+        gap: 0.55rem !important;
+    }
+
+    .example-card {
+        background: #ffffff !important;
+        box-shadow: none !important;
+        border: 1px dashed #cbd5e1 !important;
+        border-radius: 6px !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+
+    .card-header {
+        padding: 0.5rem 0.75rem !important;
+        gap: 0.6rem !important;
+        flex-direction: row !important;
+        align-items: center !important;
+    }
+
+    .card-number {
+        background: transparent !important;
+        color: #334155 !important;
+        border: none !important;
+        padding: 0 !important;
+        font-size: 0.85rem !important;
+    }
+
+    .card-expression {
+        font-size: 1.05rem !important;
+        color: #000000 !important;
+    }
+
+    .truth-table-wrapper {
+        padding: 0.5rem 0.75rem !important;
+        overflow: visible !important;
+    }
+
+    .truth-table thead th,
+    .truth-table thead th.var-col,
+    .truth-table thead th.sub-col,
+    .truth-table thead th.result-col,
+    .truth-table tbody tr:nth-child(even),
+    .truth-table td.result-col,
+    .truth-table td.result-col.val-1,
+    .truth-table td.result-col.val-0 {
+        background: #ffffff !important;
+        color: #000000 !important;
+    }
+
+    .truth-table th,
+    .truth-table td {
+        border-color: #94a3b8 !important;
+        color: #000000 !important;
+    }
+
+    .truth-table td.val-0 {
+        opacity: 1 !important;
     }
 }

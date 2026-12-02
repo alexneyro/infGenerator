@@ -11,7 +11,7 @@ let totalExamples = 0;
 
 // ==================== ИНИЦИАЛИЗАЦИЯ ====================
 
-document.addEventListener('DOMContentLoaded', () => {
+function init() {
     ['useImplication', 'useEquivalence', 'useNegation'].forEach(id => {
         const checkbox = document.getElementById(id);
         if (checkbox) {
@@ -20,7 +20,14 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     loadState();
-});
+    updateListControls();
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+} else {
+    init();
+}
 
 // ==================== СОХРАНЕНИЕ И ЗАГРУЗКА СОСТОЯНИЯ ====================
 
@@ -124,6 +131,8 @@ function loadState() {
                     toggleTruthTable(btn, expr);
                 }
             });
+
+            updateListControls();
         }
     } catch (e) {
         console.warn('Не удалось загрузить состояние из localStorage:', e);
@@ -218,6 +227,7 @@ function generateExamples() {
 
     renumberExamples();
     updateCounter();
+    updateListControls();
     saveState();
     
     // Скроллим к новым примерам
@@ -289,7 +299,58 @@ function toggleTruthTable(btn, expr) {
         btn.innerHTML = '<i class="fas fa-table"></i> Таблица';
     }
 
+    updateListControls();
     saveState();
+}
+
+function toggleAllTables() {
+    const buttons = Array.from(document.querySelectorAll('#examplesList .example-card .btn-table'));
+    if (buttons.length === 0) return;
+
+    const hasClosed = buttons.some(btn => !btn.classList.contains('active'));
+    if (hasClosed) {
+        buttons.forEach(btn => {
+            if (!btn.classList.contains('active')) {
+                btn.click();
+            }
+        });
+    } else {
+        buttons.forEach(btn => {
+            btn.click();
+        });
+    }
+
+    updateListControls();
+    saveState();
+}
+
+function printExamples() {
+    const list = document.getElementById('examplesList');
+    const cards = list ? list.querySelectorAll('.example-card') : [];
+    if (cards.length === 0) return;
+    window.print();
+}
+
+function updateListControls() {
+    const toggleBtn = document.getElementById('btnToggleAllTables');
+    if (!toggleBtn) return;
+
+    const buttons = Array.from(document.querySelectorAll('#examplesList .example-card:not(.removing) .btn-table'));
+
+    if (buttons.length === 0) {
+        toggleBtn.classList.remove('active');
+        toggleBtn.innerHTML = '<i class="fas fa-eye"></i> <span>Показать все таблицы</span>';
+        return;
+    }
+
+    const hasClosed = buttons.some(btn => !btn.classList.contains('active'));
+    if (hasClosed) {
+        toggleBtn.classList.remove('active');
+        toggleBtn.innerHTML = '<i class="fas fa-eye"></i> <span>Показать все таблицы</span>';
+    } else {
+        toggleBtn.classList.add('active');
+        toggleBtn.innerHTML = '<i class="fas fa-eye-slash"></i> <span>Скрыть все таблицы</span>';
+    }
 }
 
 function buildTruthTableHTML(tableData) {
@@ -350,6 +411,7 @@ function deleteExample(btn) {
         renumberExamples();
         updateCounter();
         checkEmpty();
+        updateListControls();
         saveState();
     }, 300);
 }
@@ -373,6 +435,7 @@ function clearAllExamples() {
         totalExamples = 0;
         updateCounter();
         checkEmpty();
+        updateListControls();
         saveState();
     }, cards.length * 50 + 300);
 }
@@ -405,3 +468,6 @@ function escapeHtml(str) {
 function escapeAttr(str) {
     return str.replace(/'/g, "\\'").replace(/"/g, '\\"');
 }
+
+window.toggleAllTables = toggleAllTables;
+window.printExamples = printExamples;

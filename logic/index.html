@@ -6,7 +6,7 @@
     <title>Генератор таблиц истинности — Алгебра логики</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
     <header>
@@ -21,6 +21,26 @@
     </header>
 
     <main>
+        <!-- Печатный заголовок (отображается только при печати) -->
+        <div class="print-header">
+            <h1>Практическая работа: построение таблиц истинности</h1>
+            <div class="print-meta">
+                <div class="print-field print-field-name">
+                    <span>ФИО ученика:</span>
+                    <span class="print-line"></span>
+                </div>
+                <div class="print-field print-field-class">
+                    <span>Класс:</span>
+                    <span class="print-line"></span>
+                </div>
+                <div class="print-field print-field-date">
+                    <span>Дата: «</span><span class="print-line print-line-short"></span><span>»</span>
+                    <span class="print-line print-line-month"></span>
+                    <span>20</span><span class="print-line print-line-year"></span><span>г.</span>
+                </div>
+            </div>
+        </div>
+
         <!-- Панель настроек -->
         <section class="settings-panel">
             <h2><i class="fas fa-sliders"></i> Настройки генерации</h2>
@@ -123,6 +143,12 @@
                 <button class="btn btn-generate" onclick="generateExamples()">
                     <i class="fas fa-bolt"></i> Сгенерировать
                 </button>
+                <button id="btnToggleAllTables" type="button" class="btn btn-toggle-all" onclick="toggleAllTables()">
+                    <i class="fas fa-eye"></i> <span>Показать все таблицы</span>
+                </button>
+                <button id="btnPrintExamples" type="button" class="btn btn-print" onclick="printExamples()">
+                    <i class="fas fa-print"></i> <span>Печать примеров</span>
+                </button>
                 <button class="btn btn-clear" onclick="clearAllExamples()">
                     <i class="fas fa-trash-can"></i> Удалить все примеры
                 </button>
@@ -148,6 +174,6 @@
     </footer>
 
     <script src="js/logic-engine.js"></script>
-    <script src="js/main.js"></script>
+    <script src="js/main.js?v=3"></script>
 </body>
 </html>
