@@ -2,9 +2,152 @@
  * UI логика генератора таблиц истинности
  */
 
+// Ключ для сохранения состояния в localStorage
+const STORAGE_KEY = 'infGenerator_logic_state';
+
 // Глобальный счётчик примеров
 let exampleCounter = 0;
 let totalExamples = 0;
+
+// ==================== ИНИЦИАЛИЗАЦИЯ ====================
+
+document.addEventListener('DOMContentLoaded', () => {
+    ['useImplication', 'useEquivalence', 'useNegation'].forEach(id => {
+        const checkbox = document.getElementById(id);
+        if (checkbox) {
+            checkbox.addEventListener('change', saveState);
+        }
+    });
+
+    loadState();
+});
+
+// ==================== СОХРАНЕНИЕ И ЗАГРУЗКА СОСТОЯНИЯ ====================
+
+function getSettings() {
+    return {
+        varCount: parseInt(document.getElementById('varCount').value, 10),
+        opCount: parseInt(document.getElementById('opCount').value, 10),
+        bracketCount: parseInt(document.getElementById('bracketCount').value, 10),
+        exampleCount: parseInt(document.getElementById('exampleCount').value, 10),
+        useImplication: document.getElementById('useImplication').checked,
+        useEquivalence: document.getElementById('useEquivalence').checked,
+        useNegation: document.getElementById('useNegation').checked,
+    };
+}
+
+function applySettings(settings) {
+    if (!settings || typeof settings !== 'object') return;
+
+    ['varCount', 'opCount', 'bracketCount', 'exampleCount'].forEach(id => {
+        const input = document.getElementById(id);
+        if (!input || settings[id] === undefined) return;
+        const parsed = parseInt(settings[id], 10);
+        if (!Number.isNaN(parsed)) {
+            const min = parseInt(input.min, 10);
+            const max = parseInt(input.max, 10);
+            input.value = Math.max(min, Math.min(max, parsed));
+        }
+    });
+
+    ['useImplication', 'useEquivalence', 'useNegation'].forEach(id => {
+        const checkbox = document.getElementById(id);
+        if (checkbox && typeof settings[id] === 'boolean') {
+            checkbox.checked = settings[id];
+        }
+    });
+}
+
+function saveState() {
+    try {
+        const list = document.getElementById('examplesList');
+        const cards = list ? list.querySelectorAll('.example-card') : [];
+        const examples = [];
+
+        cards.forEach(card => {
+            const expr = card.dataset.expr || '';
+            const container = card.querySelector('.card-table-container');
+            const tableOpen = Boolean(container && container.style.display !== 'none');
+            if (expr) {
+                examples.push({ expr, tableOpen });
+            }
+        });
+
+        const state = {
+            settings: getSettings(),
+            examples,
+        };
+
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+        console.warn('Не удалось сохранить состояние в localStorage:', e);
+    }
+}
+
+function loadState() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+
+        const state = JSON.parse(raw);
+        if (!state || typeof state !== 'object') return;
+
+        if (state.settings) {
+            applySettings(state.settings);
+        }
+
+        if (Array.isArray(state.examples) && state.examples.length > 0) {
+            const list = document.getElementById('examplesList');
+            const emptyState = list.querySelector('.empty-state');
+            if (emptyState) emptyState.remove();
+
+            const cardsToOpen = [];
+
+            state.examples.forEach(item => {
+                if (!item || typeof item.expr !== 'string' || !item.expr.trim()) return;
+                exampleCounter++;
+                totalExamples++;
+                const card = createExampleCard(exampleCounter, item.expr);
+                list.appendChild(card);
+                if (item.tableOpen) {
+                    cardsToOpen.push({ card, expr: item.expr });
+                }
+            });
+
+            renumberExamples();
+            updateCounter();
+            checkEmpty();
+
+            cardsToOpen.forEach(({ card, expr }) => {
+                const btn = card.querySelector('.btn-table');
+                if (btn) {
+                    toggleTruthTable(btn, expr);
+                }
+            });
+        }
+    } catch (e) {
+        console.warn('Не удалось загрузить состояние из localStorage:', e);
+    }
+}
+
+// ==================== ПЕРЕНУМЕРАЦИЯ ====================
+
+function renumberExamples() {
+    const list = document.getElementById('examplesList');
+    const cards = list.querySelectorAll('.example-card');
+
+    cards.forEach((card, index) => {
+        const num = index + 1;
+        card.dataset.id = num;
+        const numEl = card.querySelector('.card-number');
+        if (numEl) {
+            numEl.textContent = `#${num}`;
+        }
+    });
+
+    totalExamples = cards.length;
+    exampleCounter = cards.length;
+}
 
 // ==================== КНОПКИ СТЕППЕРА ====================
 
@@ -15,6 +158,7 @@ function stepValue(inputId, delta) {
     let val = parseInt(input.value) + delta;
     val = Math.max(min, Math.min(max, val));
     input.value = val;
+    saveState();
 }
 
 // ==================== ГЕНЕРАЦИЯ ПРИМЕРОВ ====================
@@ -34,6 +178,9 @@ function generateExamples() {
     const emptyState = list.querySelector('.empty-state');
     if (emptyState) emptyState.remove();
 
+    // Синхронизируем нумерацию перед добавлением новых карточек
+    renumberExamples();
+
     const opts = {
         varCount,
         opCount,
@@ -46,6 +193,7 @@ function generateExamples() {
     // Генерируем уникальные выражения
     const generated = new Set();
     let attempts = 0;
+    let addedCount = 0;
 
     for (let i = 0; i < exampleCount && attempts < exampleCount * 10; ) {
         attempts++;
@@ -62,17 +210,23 @@ function generateExamples() {
             const card = createExampleCard(exampleCounter, expr);
             list.appendChild(card);
             i++;
+            addedCount++;
         } catch (e) {
             console.warn('Ошибка генерации, пробуем снова:', e.message);
         }
     }
 
+    renumberExamples();
     updateCounter();
+    saveState();
     
     // Скроллим к новым примерам
     const cards = list.querySelectorAll('.example-card');
-    if (cards.length > 0) {
-        cards[cards.length - exampleCount] && cards[cards.length - exampleCount].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (addedCount > 0 && cards.length >= addedCount) {
+        const firstNewCard = cards[cards.length - addedCount];
+        if (firstNewCard) {
+            firstNewCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
     }
 }
 
@@ -82,6 +236,7 @@ function createExampleCard(number, expr) {
     const card = document.createElement('div');
     card.className = 'example-card';
     card.dataset.id = number;
+    card.dataset.expr = expr;
 
     const vars = LogicEngine.extractVariables(expr);
 
@@ -112,12 +267,13 @@ function createExampleCard(number, expr) {
 function toggleTruthTable(btn, expr) {
     const card = btn.closest('.example-card');
     const container = card.querySelector('.card-table-container');
+    const expression = expr || card.dataset.expr;
     
     if (container.style.display === 'none') {
         // Показать таблицу
         if (!container.querySelector('table')) {
             try {
-                const tableData = LogicEngine.buildTruthTable(expr);
+                const tableData = LogicEngine.buildTruthTable(expression);
                 container.innerHTML = buildTruthTableHTML(tableData);
             } catch (e) {
                 container.innerHTML = `<div class="table-error"><i class="fas fa-exclamation-triangle"></i> Ошибка: ${escapeHtml(e.message)}</div>`;
@@ -132,6 +288,8 @@ function toggleTruthTable(btn, expr) {
         btn.classList.remove('active');
         btn.innerHTML = '<i class="fas fa-table"></i> Таблица';
     }
+
+    saveState();
 }
 
 function buildTruthTableHTML(tableData) {
@@ -184,12 +342,15 @@ function buildTruthTableHTML(tableData) {
 
 function deleteExample(btn) {
     const card = btn.closest('.example-card');
+    if (!card || card.classList.contains('removing')) return;
+
     card.classList.add('removing');
     setTimeout(() => {
         card.remove();
-        totalExamples--;
+        renumberExamples();
         updateCounter();
         checkEmpty();
+        saveState();
     }, 300);
 }
 
@@ -212,6 +373,7 @@ function clearAllExamples() {
         totalExamples = 0;
         updateCounter();
         checkEmpty();
+        saveState();
     }, cards.length * 50 + 300);
 }
 
