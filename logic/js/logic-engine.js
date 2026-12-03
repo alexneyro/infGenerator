@@ -86,7 +86,7 @@ const LogicEngine = (() => {
         // Теперь вставляем скобки
         let expression = tokens.join(' ');
         if (opts.bracketCount > 0) {
-            expression = insertBrackets(tokens, opts.bracketCount);
+            expression = insertBrackets(tokens, opts.bracketCount, opts.useNegation);
         }
 
         return expression;
@@ -95,14 +95,22 @@ const LogicEngine = (() => {
     /**
      * Вставляет скобки в выражение.
      * Скобки всегда охватывают минимум 2 операнда (операнд оператор операнд).
-     * Не оборачивает всё выражение целиком и не создаёт бессмысленных (A).
+     * Не оборачивает всё выражение целиком (кроме случая с инверсией при 2 операндах)
+     * и не создаёт бессмысленных (A).
      */
-    function insertBrackets(tokens, bracketCount) {
+    function insertBrackets(tokens, bracketCount, useNegation = false) {
         // tokens: [operand, op, operand, op, operand, ...]
         // Индексы операндов: 0, 2, 4, ...  Индексы операций: 1, 3, 5, ...
         const numOperands = Math.ceil(tokens.length / 2);
-        if (numOperands < 3) {
-            // При 2 операндах скобки вокруг них = всё выражение, бессмысленно
+        if (numOperands < 2) {
+            return tokens.join(' ');
+        }
+        if (numOperands === 2) {
+            // При 2 операндах обычные скобки вокруг всего выражения бессмысленны,
+            // но с отрицанием перед скобкой ¬(A ∨ B) имеют смысл
+            if (bracketCount > 0 && useNegation && Math.random() < 0.4) {
+                return SYM.NOT + '(' + tokens.join(' ') + ')';
+            }
             return tokens.join(' ');
         }
 
@@ -140,12 +148,22 @@ const LogicEngine = (() => {
             appliedBrackets++;
         }
 
+        // Сортируем от внутренних интервалов к внешним, чтобы при общем начале
+        // внешняя инверсия ¬( относилась к внешней скобке
+        chosen.sort((a, b) => (a[1] - a[0]) - (b[1] - b[0]));
+
         // Применяем скобки к токенам
         let bracketed = [...tokens];
         for (const [s, e] of chosen) {
             const startIdx = s * 2;
             const endIdx = e * 2;
-            bracketed[startIdx] = '(' + bracketed[startIdx];
+            const addNegation = useNegation && Math.random() < 0.35;
+            const openParen = addNegation ? SYM.NOT + '(' : '(';
+            if (!bracketed[startIdx].startsWith(SYM.NOT + SYM.NOT + '(')) {
+                bracketed[startIdx] = openParen + bracketed[startIdx];
+            } else {
+                bracketed[startIdx] = '(' + bracketed[startIdx];
+            }
             bracketed[endIdx] = bracketed[endIdx] + ')';
         }
 
