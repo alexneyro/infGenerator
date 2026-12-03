@@ -25,23 +25,28 @@ const LogicEngine = (() => {
     };
 
     // Имена переменных
-    const VAR_NAMES = ['A', 'B', 'C', 'D', 'E'];
+    const VAR_NAMES = ['A', 'B', 'C', 'D', 'E', 'F'];
+    const RANDOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ'.split('');
 
     // ==================== ГЕНЕРАЦИЯ ВЫРАЖЕНИЙ ====================
 
     /**
      * Генерирует случайное логическое выражение
      * @param {Object} opts
-     * @param {number} opts.varCount    — количество переменных (1–5)
-     * @param {number} opts.opCount     — количество бинарных операций (1–6)
-     * @param {number} opts.bracketCount — количество дополнительных пар скобок (0–3)
+     * @param {number} opts.varCount    — количество переменных (1–6)
+     * @param {number} opts.opCount     — количество бинарных операций (1–15)
+     * @param {number} opts.bracketCount — количество дополнительных пар скобок (0–10)
      * @param {boolean} opts.useImplication
      * @param {boolean} opts.useEquivalence
      * @param {boolean} opts.useNegation
+     * @param {boolean} opts.useRandomVars
      * @returns {string} строка выражения, например "¬A ∧ (B ∨ C)"
      */
     function generateExpression(opts) {
-        const vars = VAR_NAMES.slice(0, opts.varCount);
+        const varCount = Math.max(1, Math.min(6, opts.varCount || 2));
+        const vars = opts.useRandomVars
+            ? shuffle([...RANDOM_ALPHABET]).slice(0, varCount).sort()
+            : VAR_NAMES.slice(0, varCount);
         
         // Собираем доступные бинарные операции
         const binaryOps = [SYM.AND, SYM.OR];
@@ -272,7 +277,7 @@ const LogicEngine = (() => {
             else if (ch === SYM.OR)  { tokens.push({ type: 'OR' });  i++; }
             else if (ch === SYM.IMPL)  { tokens.push({ type: 'IMPL' });  i++; }
             else if (ch === SYM.EQUIV) { tokens.push({ type: 'EQUIV' }); i++; }
-            else if (/[A-E]/.test(ch)) {
+            else if (/^[A-Z]$/.test(ch)) {
                 tokens.push({ type: 'VAR', value: ch });
                 i++;
             }
@@ -503,7 +508,7 @@ const LogicEngine = (() => {
     function extractVariables(expr) {
         const vars = new Set();
         for (const ch of expr) {
-            if (/[A-E]/.test(ch)) vars.add(ch);
+            if (/^[A-Z]$/.test(ch)) vars.add(ch);
         }
         return [...vars].sort();
     }
