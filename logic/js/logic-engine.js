@@ -48,30 +48,74 @@ const LogicEngine = (() => {
         if (opts.useImplication)  binaryOps.push(SYM.IMPL);
         if (opts.useEquivalence)  binaryOps.push(SYM.EQUIV);
 
+        // Таблица приоритетов бинарных операций
+        const OP_PRECEDENCE = {
+            [SYM.AND]: 4,
+            [SYM.OR]: 3,
+            [SYM.IMPL]: 2,
+            [SYM.EQUIV]: 1,
+        };
+
         const opCount = opts.opCount;
+        const totalOperands = opCount + 1;
 
         // Генерируем opCount + 1 операндов (переменных, возможно с отрицанием)
-        const operands = [];
         // Гарантируем, что каждая переменная используется хотя бы раз (если операндов достаточно)
+        const rawVars = new Array(totalOperands).fill(null);
         const shuffledVars = shuffle([...vars]);
-        for (let i = 0; i < opCount + 1; i++) {
-            let v;
-            if (i < vars.length) {
-                v = shuffledVars[i];
-            } else {
-                v = pick(vars);
+
+        if (totalOperands >= vars.length) {
+            const positions = shuffle(Array.from({ length: totalOperands }, (_, idx) => idx)).slice(0, vars.length);
+            for (let i = 0; i < vars.length; i++) {
+                rawVars[positions[i]] = shuffledVars[i];
             }
-            // Случайно добавляем отрицание
-            if (opts.useNegation && Math.random() < 0.3) {
-                v = SYM.NOT + v;
+        } else {
+            for (let i = 0; i < totalOperands; i++) {
+                rawVars[i] = shuffledVars[i];
             }
-            operands.push(v);
         }
+
+        // Заполняем оставшиеся позиции случайными переменными, снижая шанс повтора подряд
+        for (let i = 0; i < totalOperands; i++) {
+            if (rawVars[i] !== null) continue;
+            let v = pick(vars);
+            if (vars.length > 1) {
+                const prevVar = i > 0 ? rawVars[i - 1] : null;
+                const nextVar = i + 1 < totalOperands ? rawVars[i + 1] : null;
+                if ((v === prevVar || v === nextVar) && Math.random() < 0.85) {
+                    const others = vars.filter(x => x !== prevVar && x !== nextVar);
+                    if (others.length > 0) {
+                        v = pick(others);
+                    } else {
+                        const nonPrev = vars.filter(x => x !== prevVar);
+                        if (nonPrev.length > 0) {
+                            v = pick(nonPrev);
+                        }
+                    }
+                }
+            }
+            rawVars[i] = v;
+        }
+
+        const operands = rawVars.map(v => {
+            if (opts.useNegation && Math.random() < 0.3) {
+                return SYM.NOT + v;
+            }
+            return v;
+        });
 
         // Генерируем opCount операций
         const ops = [];
         for (let i = 0; i < opCount; i++) {
             ops.push(pick(binaryOps));
+        }
+
+        // Гарантируем как минимум 2 разные бинарные операции при opCount >= 2
+        if (opCount >= 2 && binaryOps.length >= 2 && new Set(ops).size < 2) {
+            const idx = randInt(0, opCount - 1);
+            const currentOp = ops[idx];
+            const otherOps = binaryOps.filter(op => op !== currentOp);
+            ops[idx] = pick(otherOps);
         }
 
         // Собираем плоское выражение: operand op operand op operand ...
@@ -86,7 +130,7 @@ const LogicEngine = (() => {
         // Теперь вставляем скобки
         let expression = tokens.join(' ');
         if (opts.bracketCount > 0) {
-            expression = insertBrackets(tokens, opts.bracketCount, opts.useNegation);
+            expression = insertBrackets(tokens, opts.bracketCount, opts.useNegation, OP_PRECEDENCE);
         }
 
         return expression;
@@ -98,7 +142,14 @@ const LogicEngine = (() => {
      * Не оборачивает всё выражение целиком (кроме случая с инверсией при 2 операндах)
      * и не создаёт бессмысленных (A).
      */
-    function insertBrackets(tokens, bracketCount, useNegation = false) {
+    function insertBrackets(tokens, bracketCount, useNegation = false, opPrecedence = null) {
+        const precedence = opPrecedence || {
+            [SYM.AND]: 4,
+            [SYM.OR]: 3,
+            [SYM.IMPL]: 2,
+            [SYM.EQUIV]: 1,
+        };
+
         // tokens: [operand, op, operand, op, operand, ...]
         // Индексы операндов: 0, 2, 4, ...  Индексы операций: 1, 3, 5, ...
         const numOperands = Math.ceil(tokens.length / 2);
@@ -114,26 +165,34 @@ const LogicEngine = (() => {
             return tokens.join(' ');
         }
 
+        function intervalChangesPriority(s, e) {
+            let minInnerPrec = Infinity;
+            for (let k = s; k < e; k++) {
+                const p = precedence[tokens[k * 2 + 1]] ?? 0;
+                if (p < minInnerPrec) minInnerPrec = p;
+            }
+            const leftPrec = s > 0 ? (precedence[tokens[s * 2 - 1]] ?? 0) : 0;
+            const rightPrec = e < numOperands - 1 ? (precedence[tokens[e * 2 + 1]] ?? 0) : 0;
+            return minInnerPrec < Math.max(leftPrec, rightPrec);
+        }
+
         // Собираем все допустимые интервалы [startOp, endOp] (индексы операндов)
         // где минимум 2 операнда и не всё выражение
         const candidates = [];
         for (let s = 0; s < numOperands; s++) {
             for (let e = s + 1; e < numOperands; e++) {
                 if (s === 0 && e === numOperands - 1) continue; // не всё целиком
-                candidates.push([s, e]);
+                candidates.push({
+                    s,
+                    e,
+                    changesPriority: intervalChangesPriority(s, e),
+                });
             }
         }
 
-        // Перемешиваем и выбираем непересекающиеся
-        shuffle(candidates);
-        const chosen = [];
-        let appliedBrackets = 0;
-
-        for (const [s, e] of candidates) {
-            if (appliedBrackets >= bracketCount) break;
-            // Проверяем что не пересекается с уже выбранными
-            // (вложение допускается, но частичное пересечение — нет)
-            const overlaps = chosen.some(([cs, ce]) => {
+        function overlapsChosen(s, e, chosenList) {
+            return chosenList.some(({ s: cs, e: ce }) => {
+                if (s === cs && e === ce) return true;
                 // Полное вложение — ОК
                 if (s >= cs && e <= ce) return false;
                 if (cs >= s && ce <= e) return false;
@@ -142,22 +201,47 @@ const LogicEngine = (() => {
                 if (cs < s && ce >= s && ce < e) return true;
                 return false;
             });
-            if (overlaps) continue;
+        }
 
-            chosen.push([s, e]);
-            appliedBrackets++;
+        const chosen = [];
+        for (let b = 0; b < bracketCount; b++) {
+            const available = candidates.filter(c => !overlapsChosen(c.s, c.e, chosen));
+            if (available.length === 0) break;
+
+            const addNegation = Boolean(useNegation) && Math.random() < 0.35;
+            let picked;
+
+            if (addNegation) {
+                // С отрицанием ¬(...) любые скобки осмысленны, но слегка отдаём приоритет меняющим порядок
+                const priorityPool = available.filter(c => c.changesPriority);
+                if (priorityPool.length > 0 && Math.random() < 0.6) {
+                    picked = pick(priorityPool);
+                } else {
+                    picked = pick(available);
+                }
+            } else {
+                // Без отрицания: с вероятностью ~75% выбираем скобки, меняющие порядок действий
+                const priorityPool = available.filter(c => c.changesPriority);
+                const redundantPool = available.filter(c => !c.changesPriority);
+                if (priorityPool.length > 0 && (redundantPool.length === 0 || Math.random() < 0.75)) {
+                    picked = pick(priorityPool);
+                } else {
+                    picked = pick(redundantPool.length > 0 ? redundantPool : available);
+                }
+            }
+
+            chosen.push({ s: picked.s, e: picked.e, addNegation });
         }
 
         // Сортируем от внутренних интервалов к внешним, чтобы при общем начале
         // внешняя инверсия ¬( относилась к внешней скобке
-        chosen.sort((a, b) => (a[1] - a[0]) - (b[1] - b[0]));
+        chosen.sort((a, b) => (a.e - a.s) - (b.e - b.s));
 
         // Применяем скобки к токенам
         let bracketed = [...tokens];
-        for (const [s, e] of chosen) {
+        for (const { s, e, addNegation } of chosen) {
             const startIdx = s * 2;
             const endIdx = e * 2;
-            const addNegation = useNegation && Math.random() < 0.35;
             const openParen = addNegation ? SYM.NOT + '(' : '(';
             if (!bracketed[startIdx].startsWith(SYM.NOT + SYM.NOT + '(')) {
                 bracketed[startIdx] = openParen + bracketed[startIdx];
